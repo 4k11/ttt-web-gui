@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tic Tac Toe Web</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/styles.css') }}"
+    />
+  </head>
+  <body>
+    <h1>Tic Tac Toe</h1>
+    <div id="status">Loading game...</div>
+    <div class="board" id="board"></div>
+    <div class="controls">
+      <button id="reset">Reset</button>
+    </div>
+
+    <script>
+      const boardElement = document.getElementById("board");
+      const statusElement = document.getElementById("status");
+      const resetButton = document.getElementById("reset");
+
+      function createBoard() {
+        boardElement.innerHTML = "";
+        for (let i = 0; i < 9; i++) {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          cell.dataset.index = i;
+          cell.addEventListener("click", () => makeMove(i));
+          boardElement.appendChild(cell);
+        }
+      }
+
+      async function fetchState() {
+        const response = await fetch("/state");
+        return response.json();
+      }
+
+      async function updateBoard() {
+        const state = await fetchState();
+        const cells = document.querySelectorAll(".cell");
+        cells.forEach((cell, index) => {
+          cell.textContent = state.board[index] || "";
+          cell.classList.toggle(
+            "winner",
+            state.winning_line && state.winning_line.includes(index),
+          );
+        });
+
+        if (state.winner) {
+          statusElement.textContent = `Player ${state.winner} wins!`;
+        } else if (state.draw) {
+          statusElement.textContent = "It's a draw!";
+        } else {
+          statusElement.textContent = `Player ${state.current_player}'s turn`;
+        }
+      }
+
+      async function makeMove(index) {
+        await fetch("/move", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ index }),
+        });
+        await updateBoard();
+      }
+
+      async function resetGame() {
+        await fetch("/reset", { method: "POST" });
+        await updateBoard();
+      }
+
+      resetButton.addEventListener("click", resetGame);
+      createBoard();
+      updateBoard();
+    </script>
+  </body>
+</html>
